@@ -8,7 +8,7 @@ Logic で開けて音が出るかを確かめるための最小版です。鍵�
 
 ## 組み立て
 
-GitHub Actions の Mac で自動的に組み立て、`auval` で検証します。完成品は各実行結果の Artifacts にあります（Apple Silicon 用、macOS 12 以降）。
+GitHub Actions の Mac で自動的に組み立て、`auval` で検証します。完成品は各実行結果の Artifacts にあります（Apple Silicon / Intel 両対応、macOS 12 以降）。
 
 手元で組み立てる場合（Xcode が必要）:
 

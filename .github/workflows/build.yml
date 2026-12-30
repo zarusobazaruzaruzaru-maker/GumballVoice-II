@@ -10,13 +10,15 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    # Apple Silicon 機は混雑で割り当てられないことがあるため、Intel 機で両対応版を組み立てる
+    # (auval が検証するのは Intel 側のみ)
+    runs-on: macos-26-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
       - name: Configure
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
 
       - name: Build
         run: cmake --build build --parallel 3 --target ToneTest GumballVoiceII_AU
@@ -29,7 +31,7 @@ jobs:
           AU="build/GumballVoiceII_artefacts/Release/AU/GumballVoice II.component"
           codesign --force --deep --sign - "$AU"
           codesign --verify --deep --strict "$AU"
-          file "$AU/Contents/MacOS/GumballVoice II"
+          lipo "$AU/Contents/MacOS/GumballVoice II" -verify_arch arm64 x86_64
           mkdir -p ~/Library/Audio/Plug-Ins/Components
           ditto "$AU" ~/Library/Audio/Plug-Ins/Components/"GumballVoice II.component"
           killall -9 AudioComponentRegistrar || true
