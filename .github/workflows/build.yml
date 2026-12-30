@@ -1,0 +1,48 @@
+name: Build AU
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --parallel 3 --target ToneTest GumballVoiceII_AU
+
+      - name: Test tone
+        run: ctest --test-dir build --output-on-failure -R ToneTest
+
+      - name: Sign locally and install
+        run: |
+          AU="build/GumballVoiceII_artefacts/Release/AU/GumballVoice II.component"
+          codesign --force --deep --sign - "$AU"
+          codesign --verify --deep --strict "$AU"
+          file "$AU/Contents/MacOS/GumballVoice II"
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          ditto "$AU" ~/Library/Audio/Plug-Ins/Components/"GumballVoice II.component"
+          killall -9 AudioComponentRegistrar || true
+
+      - name: Validate with auval
+        run: auval -v aumu Gvc2 Gmbl
+
+      # 実行権限が失われないよう、先に zip にまとめる
+      - name: Package
+        run: ditto -c -k --keepParent "build/GumballVoiceII_artefacts/Release/AU/GumballVoice II.component" GumballVoice-II.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GumballVoice-II-AU
+          path: GumballVoice-II.zip
+          if-no-files-found: error
