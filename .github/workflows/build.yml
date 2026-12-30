@@ -9,10 +9,23 @@ permissions:
   contents: read
 
 jobs:
+  tone-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -B build -DBUILD_PLUGIN=OFF
+      - run: cmake --build build
+      - run: ctest --test-dir build --output-on-failure
+
   build:
-    # Apple Silicon 機は混雑で割り当てられないことがあるため、Intel 機で両対応版を組み立てる
-    # (auval が検証するのは Intel 側のみ)
-    runs-on: macos-26-intel
+    # Mac は混雑で割り当てられないことがあるため、2種類に並行して並ぶ。
+    # どちらの成果物も Apple Silicon / Intel 両対応。auval は動かした機種側だけを検証する。
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26-intel, macos-26]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -45,6 +58,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: GumballVoice-II-AU
+          name: GumballVoice-II-AU-${{ matrix.runner }}
           path: GumballVoice-II.zip
           if-no-files-found: error
